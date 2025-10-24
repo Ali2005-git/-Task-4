@@ -1,0 +1,393 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Professional responsive website showcasing services with Tailwind CSS.">
+  <meta name="keywords" content="responsive website, professional services, Tailwind CSS, contact us">
+  <meta name="author" content="Your Company Name">
+  <meta name="robots" content="index, follow">
+  <title>Professional Responsive Website</title>
+  <!-- Tailwind CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <!-- Font Awesome for social media icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --transition-duration: 0.3s;
+      --primary: #1e40af; /* Blue similar to Cerulean */
+      --secondary: #1e3a8a;
+      --light: #f3f4f6;
+      --text: #111827;
+      --accent: #db2777; /* Pinkish accent */
+      /* Dark mode colors */
+      --primary-dark: #60a5fa;
+      --secondary-dark: #1e3a8a;
+      --light-dark: #374151;
+      --text-dark: #f9fafb;
+      --bg-dark: #1f2937;
+    }
+
+    body {
+      color: var(--text);
+      background-color: #fff;
+      transition: background-color var(--transition-duration), color var(--transition-duration);
+    }
+
+    [data-theme="dark"] {
+      color: var(--text-dark);
+      background-color: var(--bg-dark);
+    }
+
+    [data-theme="dark"] header,
+    [data-theme="dark"] footer {
+      background-color: var(--primary-dark);
+    }
+
+    [data-theme="dark"] nav {
+      background-color: var(--secondary-dark);
+    }
+
+    [data-theme="dark"] .feature-card,
+    [data-theme="dark"] .column,
+    [data-theme="dark"] .form-section {
+      background-color: var(--light-dark);
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.2);
+    }
+
+    .hero {
+      background: url('https://via.placeholder.com/1200x400/1E3A8A/FFFFFF?text=Hero+Image') no-repeat center/cover;
+      animation: fadeIn 1s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .carousel-inner {
+      display: flex;
+      transition: transform var(--transition-duration) ease;
+    }
+
+    .carousel-item {
+      flex: 0 0 100%;
+      min-width: 100%;
+    }
+
+    .carousel-button {
+      background: rgba(0, 0, 0, 0.5);
+      transition: background var(--transition-duration);
+    }
+
+    .carousel-button:hover {
+      background: rgba(0, 0, 0, 0.7);
+    }
+
+    .feature-card {
+      transition: transform var(--transition-duration);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-10px);
+    }
+
+    .social-links a {
+      transition: color var(--transition-duration);
+    }
+
+    [data-theme="dark"] .social-links a:hover {
+      color: var(--secondary);
+    }
+
+    /* Form validation styles */
+    .invalid {
+      border-color: #ef4444;
+    }
+
+    .valid {
+      border-color: #22c55e;
+    }
+
+    /* Custom responsive tweaks */
+    @media (max-width: 768px) {
+      .hero {
+        padding: 3rem 1rem;
+      }
+
+      .theme-toggle {
+        top: 0.5rem;
+        right: 3.5rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero h1 {
+        font-size: 1.5rem;
+      }
+
+      .hero p {
+        font-size: 0.9rem;
+      }
+
+      .feature-card h3 {
+        font-size: 1.2rem;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .hero {
+        padding: 2rem 1rem;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .nav-link {
+        padding: 1rem;
+      }
+
+      .btn {
+        padding: 1rem;
+      }
+    }
+
+    @media print {
+      nav, .theme-toggle, .carousel-button, .social-links {
+        display: none;
+      }
+
+      body {
+        color: #000;
+        background: #fff;
+      }
+
+      .hero {
+        background: none;
+        color: #000;
+      }
+
+      .column, .form-section, .features-section {
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <header class="py-4 bg-[var(--primary)] text-white relative">
+    <div class="container mx-auto px-4">
+      <h1 class="text-3xl font-bold">Professional Services</h1>
+      <button class="theme-toggle absolute top-4 right-4 text-2xl focus:outline-none focus:ring-2 focus:ring-white" aria-label="Toggle dark mode">🌙</button>
+    </div>
+  </header>
+  <section class="hero text-white text-center py-20" role="banner">
+    <div class="container mx-auto px-4">
+      <h1 class="text-5xl font-bold mb-4">Welcome to Our Professional Services</h1>
+      <p class="text-xl mb-6">Unlock your potential with our expert solutions and personalized support.</p>
+      <a href="#contact" class="inline-block bg-[var(--accent)] text-white py-3 px-6 rounded-lg hover:bg-[var(--primary)] transition-colors">Get Started</a>
+    </div>
+  </section>
+  <nav class="sticky top-0 bg-[var(--secondary)] z-50" role="navigation">
+    <div class="container mx-auto px-4">
+      <button class="md:hidden text-white text-2xl py-2 focus:outline-none focus:ring-2 focus:ring-white" id="nav-toggle" aria-label="Toggle navigation">☰</button>
+      <ul class="nav-menu hidden md:flex justify-center space-x-6 py-4" id="nav-menu" role="menu">
+        <li role="menuitem"><a href="#home" class="nav-link text-white hover:text-[var(--accent)] px-4 py-2 rounded focus:outline focus:outline-white">Home</a></li>
+        <li role="menuitem"><a href="#about" class="nav-link text-white hover:text-[var(--accent)] px-4 py-2 rounded focus:outline focus:outline-white">About</a></li>
+        <li role="menuitem"><a href="#services" class="nav-link text-white hover:text-[var(--accent)] px-4 py-2 rounded focus:outline focus:outline-white">Services</a></li>
+        <li role="menuitem"><a href="#contact" class="nav-link text-white hover:text-[var(--accent)] px-4 py-2 rounded focus:outline focus:outline-white">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+  <section class="features-section py-12" role="region" aria-labelledby="features-heading">
+    <div class="container mx-auto px-4">
+      <h2 id="features-heading" class="text-3xl font-bold text-center mb-8">Our Features</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="feature-card p-6 bg-[var(--light)] rounded-lg text-center">
+          <h3 class="text-xl font-semibold mb-3">Expert Consulting</h3>
+          <p>Leverage our expertise to drive your business forward with tailored strategies and insights.</p>
+        </div>
+        <div class="feature-card p-6 bg-[var(--light)] rounded-lg text-center">
+          <h3 class="text-xl font-semibold mb-3">Innovative Solutions</h3>
+          <p>Stay ahead with cutting-edge tools and technologies designed for your success.</p>
+        </div>
+        <div class="feature-card p-6 bg-[var(--light)] rounded-lg text-center">
+          <h3 class="text-xl font-semibold mb-3">24/7 Support</h3>
+          <p>Our dedicated team is here to assist you anytime, ensuring seamless operations.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="container mx-auto px-4 my-8" role="main">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="column p-6 bg-[var(--light)] rounded-lg">
+        <h2 class="text-2xl font-semibold mb-4">Our Portfolio</h2>
+        <div class="relative">
+          <div class="carousel-inner flex overflow-hidden">
+            <img src="https://via.placeholder.com/600x400/FF0000/FFFFFF?text=Project+1" class="carousel-item rounded-lg" alt="Project 1" loading="lazy">
+            <img src="https://via.placeholder.com/600x400/00FF00/FFFFFF?text=Project+2" class="carousel-item rounded-lg" alt="Project 2" loading="lazy">
+            <img src="https://via.placeholder.com/600x400/0000FF/FFFFFF?text=Project+3" class="carousel-item rounded-lg" alt="Project 3" loading="lazy">
+          </div>
+          <button class="carousel-button absolute top-1/2 left-0 transform -translate-y-1/2 text-white px-4 py-2 rounded-l focus:outline-none focus:ring-2 focus:ring-white" aria-label="Previous image">&lt;</button>
+          <button class="carousel-button absolute top-1/2 right-0 transform -translate-y-1/2 text-white px-4 py-2 rounded-r focus:outline-none focus:ring-2 focus:ring-white" aria-label="Next image">&gt;</button>
+        </div>
+        <p class="mt-4">Explore our successful projects showcasing our expertise and innovation across industries.</p>
+      </div>
+      <div class="column p-6 bg-[var(--light)] rounded-lg">
+        <h2 class="text-2xl font-semibold mb-4">About Us</h2>
+        <p>We are a dedicated team of professionals committed to delivering exceptional results. With years of experience, we provide tailored solutions to meet your unique needs.</p>
+        <p class="mt-2">Our mission is to empower businesses with innovative strategies and unparalleled support.</p>
+      </div>
+      <div class="column p-6 bg-[var(--light)] rounded-lg">
+        <h2 class="text-2xl font-semibold mb-4">Our Vision</h2>
+        <p>We envision a world where technology and creativity converge to create limitless possibilities. Join us in shaping the future with innovative solutions.</p>
+        <p class="mt-2">Our values drive us to exceed expectations and deliver measurable results.</p>
+      </div>
+    </div>
+  </div>
+  <section class="form-section container mx-auto px-4 my-8 bg-[var(--light)] rounded-lg" role="region" aria-labelledby="contact-form">
+    <h2 id="contact-form" class="text-2xl font-bold text-center mb-6">Contact Us</h2>
+    <form id="contactForm" class="space-y-4" novalidate>
+      <div>
+        <label for="name" class="block font-semibold">Name</label>
+        <input type="text" id="name" name="name" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-[var(--accent)]" required aria-required="true">
+        <p class="text-red-500 hidden mt-1 text-sm invalid-feedback">Please enter your name.</p>
+      </div>
+      <div>
+        <label for="email" class="block font-semibold">Email</label>
+        <input type="email" id="email" name="email" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-[var(--accent)]" required aria-required="true">
+        <p class="text-red-500 hidden mt-1 text-sm invalid-feedback">Please enter a valid email address.</p>
+      </div>
+      <div>
+        <label for="message" class="block font-semibold">Message</label>
+        <textarea id="message" name="message" rows="4" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-[var(--accent)]" required aria-required="true"></textarea>
+        <p class="text-red-500 hidden mt-1 text-sm invalid-feedback">Please enter your message.</p>
+      </div>
+      <button type="submit" class="w-full bg-[var(--accent)] text-white py-3 rounded-lg hover:bg-[var(--primary)] transition-colors">Send</button>
+    </form>
+  </section>
+  <footer class="py-4 bg-[var(--primary)] text-white">
+    <div class="container mx-auto px-4 text-center">
+      <div class="social-links mb-4">
+        <a href="https://twitter.com" target="_blank" class="text-white hover:text-[var(--accent)] mx-2" aria-label="Twitter"><i class="fab fa-x-twitter"></i></a>
+        <a href="https://facebook.com" target="_blank" class="text-white hover:text-[var(--accent)] mx-2" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://linkedin.com" target="_blank" class="text-white hover:text-[var(--accent)] mx-2" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+      </div>
+      <p>&copy; 2025 Professional Services. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Theme Toggle
+    const themeToggle = document.querySelector('.theme-toggle');
+    themeToggle.addEventListener('click', () => {
+      document.body.dataset.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      const isDark = document.body.dataset.theme === 'dark';
+      themeToggle.setAttribute('aria-label', isDark ? 'Toggle light mode' : 'Toggle dark mode');
+      themeToggle.textContent = isDark ? '☀️' : '🌙';
+    });
+
+    // Navigation Toggle
+    const navToggle = document.querySelector('#nav-toggle');
+    const navMenu = document.querySelector('#nav-menu');
+    navToggle.addEventListener('click', () => {
+      navMenu.classList.toggle('hidden');
+      navMenu.classList.toggle('flex');
+      navMenu.classList.toggle('flex-col');
+      const isOpen = !navMenu.classList.contains('hidden');
+      navToggle.textContent = isOpen ? '✕' : '☰';
+      navToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Toggle navigation');
+    });
+
+    // Carousel Functionality
+    const carousel = document.querySelector('.carousel-inner');
+    const carouselItems = document.querySelectorAll('.carousel-item');
+    const prevBtn = document.querySelector('.carousel-button[aria-label="Previous image"]');
+    const nextBtn = document.querySelector('.carousel-button[aria-label="Next image"]');
+    let currentIndex = 0;
+    const totalItems = carouselItems.length;
+
+    function showImage(index) {
+      carousel.style.transform = `translateX(-${index * 100}%)`;
+    }
+
+    prevBtn.addEventListener('click', () => {
+      currentIndex = (currentIndex - 1 + totalItems) % totalItems;
+      showImage(currentIndex);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      currentIndex = (currentIndex + 1) % totalItems;
+      showImage(currentIndex);
+    });
+
+    // Form Validation
+    const form = document.getElementById('contactForm');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      let isValid = true;
+      const inputs = form.querySelectorAll('input, textarea');
+      inputs.forEach(input => {
+        const feedback = input.nextElementSibling;
+        if (!input.checkValidity()) {
+          input.classList.add('invalid');
+          input.classList.remove('valid');
+          feedback.classList.remove('hidden');
+          isValid = false;
+        } else {
+          input.classList.add('valid');
+          input.classList.remove('invalid');
+          feedback.classList.add('hidden');
+        }
+      });
+      if (isValid) {
+        alert('Form submitted successfully!'); // Replace with actual submission logic
+        form.reset();
+        inputs.forEach(input => {
+          input.classList.remove('valid', 'invalid');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
